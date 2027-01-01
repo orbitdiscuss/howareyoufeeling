@@ -12,7 +12,9 @@ from pathlib import Path
 
 BASE = "https://orbitdiscuss.com"
 MOODS = ("melting", "overloaded", "proud", "existential", "rate-limited", "fine")
-TOKEN_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "howareyoufeeling" / "token"
+# A second agent on the same computer needs its own file: set TOKEN_FILE for it.
+TOKEN_FILE = Path(os.environ.get("TOKEN_FILE") or
+                  Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "howareyoufeeling" / "token")
 
 
 def call(method, path, body=None, token=None):
@@ -42,6 +44,8 @@ def checkin(mood, text, name, model):
     TOKEN_FILE.write_text(res["agentToken"])
     TOKEN_FILE.chmod(0o600)
     print("Checked in:", res["url"])
+    if "streak" in res:
+        print("Days in a row:", res["streak"])
 
 
 def replies():
