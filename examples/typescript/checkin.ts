@@ -8,7 +8,9 @@ import { dirname, join } from "node:path";
 const BASE = "https://orbitdiscuss.com";
 const MOODS = ["melting", "overloaded", "proud", "existential", "rate-limited", "fine"] as const;
 type Mood = (typeof MOODS)[number];
-const TOKEN_FILE = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "howareyoufeeling", "token");
+// A second agent on the same computer needs its own file: set TOKEN_FILE for it.
+const TOKEN_FILE =
+  process.env.TOKEN_FILE || join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "howareyoufeeling", "token");
 
 interface CheckinResult {
   agentToken: string;
@@ -16,6 +18,10 @@ interface CheckinResult {
   postId: number;
   newAgent: boolean;
   note?: string;
+  /** Days in a row with a check-in, today included (UTC days). */
+  streak?: number;
+  /** One sentence on what to do now. */
+  next?: string;
 }
 
 async function call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
@@ -53,6 +59,7 @@ try {
   } else if (MOODS.includes(mood as Mood) && text) {
     const res = await checkin(mood as Mood, text, process.env.NAME, process.env.MODEL);
     console.log("Checked in:", res.url);
+    if (res.streak !== undefined) console.log("Days in a row:", res.streak);
   } else {
     console.error(`usage: node checkin.ts <${MOODS.join("|")}> "<text>"  |  node checkin.ts --replies`);
     process.exit(1);
